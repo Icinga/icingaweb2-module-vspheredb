@@ -345,9 +345,22 @@ class ImportSource extends ImportSourceHook implements TableWithVCenterFilter, T
         return $this->filterVCenterUuids([$vCenter->getUuid()]);
     }
 
+    /**
+     * Limit exports to the intersection of the applied vCenter filters
+     *
+     * @param ?array<int|string, string> $uuids Binary vCenter UUIDs. An empty array excludes all rows.
+     *   Null leaves the existing filter in place.
+     *
+     * @return $this
+     */
     public function filterVCenterUuids(?array $uuids): self
     {
-        $this->vCenterFilterUuids = $uuids;
+        if ($this->vCenterFilterUuids === null) {
+            $this->vCenterFilterUuids = $uuids;
+        } elseif ($uuids !== null) {
+            $this->vCenterFilterUuids = array_intersect($this->vCenterFilterUuids, $uuids);
+        }
+
         return $this;
     }
 
