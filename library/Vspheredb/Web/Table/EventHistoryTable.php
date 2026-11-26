@@ -430,17 +430,22 @@ class EventHistoryTable extends ZfQueryBasedTable
     }
 
     /**
-     * @param $row
+     * Format a datastore migration path
+     *
+     * @param object{datastore_uuid: ?string, destination_datastore_uuid: string} $row Event history row
+     *
      * @return \ipl\Html\FormattedString
      */
     protected function showDatastoreToDatastoreMigration($row)
     {
+        $sourceUuid = $row->datastore_uuid;
+
         return Html::sprintf(
             '%s %s %s',
-            Link::create(
-                $this->getUuidName($row->datastore_uuid),
+            $sourceUuid === null ? '?' : Link::create(
+                $this->getUuidName($sourceUuid),
                 'vspheredb/datastore',
-                ['uuid' => Util::niceUuid($row->datastore_uuid)]
+                ['uuid' => Util::niceUuid($sourceUuid)]
             ),
             Icon::create('right-big'),
             Link::create(
@@ -469,7 +474,10 @@ class EventHistoryTable extends ZfQueryBasedTable
     }
 
     /**
-     * @param $row
+     * Format an outgoing migration for the source datastore
+     *
+     * @param object{datastore_uuid: string} $row Event history row
+     *
      * @return \ipl\Html\FormattedString
      */
     protected function showFromDatastoreMigration($row)
@@ -478,7 +486,7 @@ class EventHistoryTable extends ZfQueryBasedTable
             '%s %s',
             Icon::create('starttime'),
             Link::create(
-                $this->getUuidName($row->_datastore_uuid),
+                $this->getUuidName($row->datastore_uuid),
                 'vspheredb/datastore',
                 ['uuid' => Util::niceUuid($row->datastore_uuid)]
             )
