@@ -396,37 +396,31 @@ class EventHistoryTable extends ZfQueryBasedTable
     }
 
     /**
-     * @param $row
+     * Format a host migration path
+     *
+     * @param object{event_type: string, host_uuid: ?string, destination_host_uuid: ?string} $row Event history row
+     *
      * @return \ipl\Html\FormattedString
      */
     protected function showHostToHostMigration($row)
     {
-        if ($row->event_type === 'VmEmigratingEvent') {
-            return Html::sprintf(
-                '%s %s ?',
-                Link::create(
-                    $this->getUuidName($row->host_uuid),
-                    'vspheredb/host',
-                    ['uuid' => Util::niceUuid($row->host_uuid)]
-                ),
-                Icon::create('right-big')
-            );
-        } else {
-            return Html::sprintf(
-                '%s %s %s',
-                Link::create(
-                    $this->getUuidName($row->host_uuid),
-                    'vspheredb/host',
-                    ['uuid' => Util::niceUuid($row->host_uuid)]
-                ),
-                Icon::create('right-big'),
-                Link::create(
-                    $this->getUuidName($row->destination_host_uuid),
-                    'vspheredb/host',
-                    ['uuid' => Util::niceUuid($row->destination_host_uuid)]
-                )
-            );
-        }
+        $sourceUuid = $row->host_uuid;
+        $destinationUuid = $row->event_type === 'VmEmigratingEvent' ? null : $row->destination_host_uuid;
+
+        return Html::sprintf(
+            '%s %s %s',
+            $sourceUuid === null ? '?' : Link::create(
+                $this->getUuidName($sourceUuid),
+                'vspheredb/host',
+                ['uuid' => Util::niceUuid($sourceUuid)]
+            ),
+            Icon::create('right-big'),
+            $destinationUuid === null ? '?' : Link::create(
+                $this->getUuidName($destinationUuid),
+                'vspheredb/host',
+                ['uuid' => Util::niceUuid($destinationUuid)]
+            )
+        );
     }
 
     /**
