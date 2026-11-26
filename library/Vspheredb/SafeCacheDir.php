@@ -12,7 +12,11 @@ class SafeCacheDir
     protected static $currentUser;
 
     /**
-     * @return string
+     * Get the cache directory for the current process
+     *
+     * @return string Path with the current account name or its UID as the suffix
+     *
+     * @throws RuntimeException If the cache directory cannot be claimed or POSIX is unavailable
      */
     public static function getDirectory()
     {
@@ -41,12 +45,18 @@ class SafeCacheDir
     }
 
     /**
-     * @param $directory
+     * Create a private cache directory or verify its ownership
+     *
+     * @param string $directory
+     *
+     * @return void
+     *
+     * @throws RuntimeException If the directory cannot be created or its owner cannot be verified
      */
     protected static function claimDirectory($directory)
     {
         if (file_exists($directory)) {
-            if (static::uidToName(fileowner($directory)) !== static::getCurrentUsername()) {
+            if (fileowner($directory) !== static::getCurrentUid()) {
                 throw new RuntimeException(sprintf(
                     '%s exists, but does not belong to %s',
                     $directory,
@@ -64,26 +74,47 @@ class SafeCacheDir
     }
 
     /**
-     * @return mixed
+     * Get the current account name
+     *
+     * @return string Account name or the effective UID as a string if name lookup fails
+     *
+     * @throws RuntimeException If the POSIX extension is unavailable
      */
     protected static function getCurrentUsername()
     {
         if (static::$currentUser === null) {
-            if (function_exists('posix_geteuid')) {
-                static::$currentUser = static::uidToName(posix_geteuid());
-            } else {
-                throw new RuntimeException(
-                    'POSIX methods not available, is php-posix installed and enabled?'
-                );
-            }
+            static::$currentUser = static::uidToName(static::getCurrentUid());
         }
 
         return static::$currentUser;
     }
 
+    /**
+     * Get the effective UID of the current process
+     *
+     * @return int
+     *
+     * @throws RuntimeException If the POSIX extension is unavailable
+     */
+    protected static function getCurrentUid(): int
+    {
+        if (! function_exists('posix_geteuid')) {
+            throw new RuntimeException('POSIX methods not available, is php-posix installed and enabled?');
+        }
+
+        return posix_geteuid();
+    }
+
+    /**
+     * Resolve a UID to an account name
+     *
+     * @param int $uid
+     *
+     * @return string Account name or the UID as a string if name lookup fails
+     */
     protected static function uidToName($uid)
     {
         $info = posix_getpwuid($uid);
-        return $info['name'];
+        return $info === false ? (string) $uid : $info['name'];
     }
 }
