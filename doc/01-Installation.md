@@ -49,12 +49,15 @@ Installation
 
 ### SELinux notice
 
-When installing the module on a system with SELinux enabled,
-execute the following command to assign the appropriate context to the module's daemon socket directory:
+On systems with SELinux enabled, register the file context for the default daemon
+socket directory.
 
 ```shell
 semanage fcontext -a -t icingaweb2_rw_content_t '/run/icinga-vspheredb(/.*)?'
 ```
+
+If the directory already exists, run `restorecon -R /run/icinga-vspheredb` before
+starting the daemon.
 
 ### Module installation (or upgrade)
 
