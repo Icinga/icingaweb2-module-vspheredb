@@ -88,7 +88,7 @@ abstract class VmEvent extends KnownEvent
             'is_template'           => $this->template ? 'y' : 'n',
             'user_name'             => $this->userName,
             'datacenter_uuid'       => $this->getDatacenterUuid($vCenter),
-            'datastore_uuid'        => $this->getDatacenterUuid($vCenter),
+            'datastore_uuid'        => $this->getDatastoreUuid($vCenter),
             'host_uuid'             => $this->getHostUuid($vCenter),
             'vm_uuid'               => $this->getVmUuid($vCenter),
             'compute_resource_uuid' => $this->getComputeResourceUuid($vCenter),

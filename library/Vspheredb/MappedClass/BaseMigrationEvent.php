@@ -9,9 +9,18 @@ use Icinga\Module\Vspheredb\DbObject\VCenter;
 
 abstract class BaseMigrationEvent extends VmEvent
 {
+    /**
+     * Get database fields for a migration event
+     *
+     * Migration-specific fields take precedence over generic VM event fields.
+     *
+     * @param VCenter $vCenter
+     *
+     * @return array<string, bool|int|string|null>
+     */
     public function getDbData(VCenter $vCenter)
     {
-        return parent::getDbData($vCenter) + $this->getMigrationDetails($vCenter);
+        return array_replace(parent::getDbData($vCenter), $this->getMigrationDetails($vCenter));
     }
 
     protected function getMigrationDetails(VCenter $vCenter)
