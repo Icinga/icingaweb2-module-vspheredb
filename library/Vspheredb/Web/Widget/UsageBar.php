@@ -27,7 +27,7 @@ class UsageBar extends BaseHtmlElement
     /** @var int */
     protected $used;
 
-    /** @var int */
+    /** @var int|float|numeric-string|null */
     protected $capacity;
 
     protected $formatter;
@@ -113,9 +113,19 @@ class UsageBar extends BaseHtmlElement
         return $this->translate('Capacity') . ': ' . $this->format($this->capacity);
     }
 
+    /**
+     * Check whether a positive capacity is available for calculating usage
+     *
+     * @return bool
+     */
+    protected function hasCapacity(): bool
+    {
+        return $this->capacity > 0;
+    }
+
     protected function assembleBar(BaseHtmlElement $bar)
     {
-        if ($this->capacity !== null && $this->capacity !== 0) {
+        if ($this->hasCapacity()) {
             $bar->add($this->makeSegment($this->used / $this->capacity, $this->getTitleUsed()));
         }
     }

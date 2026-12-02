@@ -20,19 +20,26 @@ class CpuAbsoluteUsage extends BaseHtmlElement
         'class' => 'cpu'
     ];
 
+    /**
+     * Create a new CpuAbsoluteUsage
+     *
+     * @param int|float|numeric-string|null $mhz CPU usage in MHz, if available
+     * @param int|numeric-string|null $cores Core count, if available
+     * @param int|float|numeric-string|null $perCore Capacity per core in MHz, if available
+     */
     public function __construct($mhz, $cores = null, $perCore = 2000)
     {
         $class = null;
-        if ($cores !== null) {
+        if ($mhz !== null && $cores > 0 && $perCore > 0) {
             if (false) {
                 $this->add(Html::tag('span', [
                     'class' => 'cpu-count'
                 ], sprintf($this->translate('%d CPUs'), $cores)));
             }
-            $usedPerCore = $mhz / $cores;
-            if ($usedPerCore / $perCore > 0.7) {
+            $usedFraction = $mhz / $cores / $perCore;
+            if ($usedFraction > 0.7) {
                 $class = 'critical';
-            } elseif ($usedPerCore / $perCore > 0.5) {
+            } elseif ($usedFraction > 0.5) {
                 $class = 'warning';
             }
         }

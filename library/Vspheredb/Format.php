@@ -65,8 +65,19 @@ class Format
         }
     }
 
+    /**
+     * Format a frequency as a value and unit
+     *
+     * @param int|float|numeric-string|null $mhz Frequency in MHz, if available
+     *
+     * @return array{string, string} The value and unit, or a dash and an empty unit for missing input
+     */
     public static function mhzWithSeparateUnit($mhz): array
     {
+        if ($mhz === null) {
+            return ['-', ''];
+        }
+
         $sign = $mhz < 0 ? '-' : '';
         $mhz = abs($mhz);
         if ($mhz > 1000000) {
