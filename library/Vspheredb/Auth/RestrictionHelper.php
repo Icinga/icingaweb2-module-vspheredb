@@ -10,7 +10,7 @@ use Icinga\Authentication\Auth;
 use Icinga\Data\Filter\Filter;
 use Icinga\Exception\NotFoundError;
 use Icinga\Module\Vspheredb\Db;
-use Icinga\Module\Vspheredb\Db\DbUtil;
+use Icinga\Module\Vspheredb\Db\QueryHelper;
 use Icinga\Module\Vspheredb\Web\Table\TableWithVCenterFilter;
 use Ramsey\Uuid\Uuid;
 
@@ -22,7 +22,7 @@ class RestrictionHelper
     /** @var \Zend_Db_Adapter_Abstract */
     protected $db;
 
-    /** @var string[]|null */
+    /** @var ?list<string> Allowed binary vCenter UUIDs. Null means no restriction. An empty list denies all. */
     protected $restrictedVCenterUuids = null;
 
     public function __construct(Auth $auth, Db $connection)
@@ -32,24 +32,31 @@ class RestrictionHelper
         $this->loadRestrictedVCenterList();
     }
 
+    /**
+     * Apply the user's vCenter restrictions to the table
+     *
+     * @param TableWithVCenterFilter $table
+     *
+     * @return void
+     */
     public function restrictTable(TableWithVCenterFilter $table)
     {
-        if ($this->restrictedVCenterUuids) {
+        if ($this->restrictedVCenterUuids !== null) {
             $table->filterVCenterUuids($this->restrictedVCenterUuids);
         }
     }
 
+    /**
+     * Apply the user's vCenter restrictions to the query
+     *
+     * @param \Zend_Db_Select $query
+     * @param non-empty-string $vCenterColumn
+     *
+     * @return void
+     */
     public function filterQuery($query, $vCenterColumn = 'vcenter_uuid')
     {
-        $uuids = $this->restrictedVCenterUuids;
-        if ($uuids === null) {
-            return;
-        }
-        if (count($uuids) === 1) {
-            $query->where("$vCenterColumn = ?", DbUtil::quoteBinaryCompat(array_shift($uuids), $this->db));
-        } else {
-            $query->where("$vCenterColumn IN (?)", DbUtil::quoteBinaryCompat($uuids, $this->db));
-        }
+        QueryHelper::applyOptionalVCenterFilter($this->db, $query, $vCenterColumn, $this->restrictedVCenterUuids);
     }
 
     public function assertAccessToVCenterUuidIsGranted($uuid)
