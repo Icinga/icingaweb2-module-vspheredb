@@ -671,7 +671,10 @@ class VsphereDbDaemon implements DaemonTask, SystemdAwareTask, LoggerAwareInterf
         } catch (Exception $e) {
             $this->logger->error($e->getMessage());
             if ($disconnectOnError) {
-                $this->eventuallyDisconnectFromDb(false);
+                // Do not just drop the connection: this would leave the daemon with "localdb: ready",
+                // no DB connection and no keep-alive updates forever. Switching to failed triggers
+                // the regular "disconnect and reconnect" cycle.
+                $this->setLocalDbState(self::STATE_FAILED);
             }
         }
     }
