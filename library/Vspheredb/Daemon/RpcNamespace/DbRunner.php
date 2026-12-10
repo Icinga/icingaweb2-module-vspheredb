@@ -64,6 +64,7 @@ class DbRunner
                     $this->requireCleanup()->runRegular();
                 } catch (Exception $e) {
                     $this->logger->error($e->getMessage());
+                    $this->terminateOnLostConnection($e);
                 }
             }
         });
@@ -73,9 +74,37 @@ class DbRunner
                     $this->refreshMonitoringRuleProblemsRequest();
                 } catch (\Throwable $e) {
                     $this->logger->error($e->getMessage());
+                    $this->terminateOnLostConnection($e);
                 }
             }
         });
+    }
+
+    /**
+     * Terminates this process when the DB connection has been lost
+     *
+     * A lost connection ("MySQL server has gone away", "Lost connection to MySQL server") is never
+     * re-established by this process. The main daemon notices the exit, restarts this process and
+     * sends the DB configuration again, so everything continues with a fresh connection.
+     */
+    protected function terminateOnLostConnection(\Throwable $e): void
+    {
+        if (! $this->isLostConnection($e)) {
+            return;
+        }
+        $this->logger->error('DB connection has been lost, terminating the DB process to get it restarted');
+        $this->loop->addTimer(0.1, function () {
+            exit(1);
+        });
+    }
+
+    protected function isLostConnection(\Throwable $e): bool
+    {
+        // MySQL error 2006: server has gone away, 2013: lost connection during query
+        return (bool) preg_match(
+            '/server has gone away|lost connection|general error: (?:2006|2013)\b/i',
+            $e->getMessage()
+        );
     }
 
     /**
@@ -206,6 +235,7 @@ class DbRunner
                 $e->getFile(),
                 $e->getLine()
             ));
+            $this->terminateOnLostConnection($e);
         }
         $this->setProcessReadyTitle();
 
@@ -234,6 +264,7 @@ class DbRunner
             return true;
         } catch (\Throwable $e) {
             $this->logger->error('Refreshing Rule Problems failed: ' . $e->getMessage());
+            $this->terminateOnLostConnection($e);
             return false;
         }
     }
