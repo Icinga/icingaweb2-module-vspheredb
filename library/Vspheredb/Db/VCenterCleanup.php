@@ -8,8 +8,10 @@ namespace Icinga\Module\Vspheredb\Db;
 use Exception;
 use gipfl\ZfDb\Adapter\Adapter;
 use Icinga\Module\Vspheredb\Db;
+use Icinga\Module\Vspheredb\Monitoring\Rule\MonitoringRuleSet;
 use InvalidArgumentException;
 use React\EventLoop\Loop;
+use RuntimeException;
 use React\Promise\Deferred;
 use React\Promise\PromiseInterface;
 
@@ -148,18 +150,19 @@ class VCenterCleanup
             ['OPTIMIZE TABLE storage_pod', []],
             ['DELETE FROM datastore WHERE vcenter_uuid = ?;', [$uuid]],
             ['OPTIMIZE TABLE datastore', []],
+            ['DELETE FROM object WHERE vcenter_uuid = ? ORDER BY level DESC;', [$uuid]],
+            ['OPTIMIZE TABLE object', []],
+            // Orphans, once the objects are gone:
             ['DELETE d FROM host_list_member d LEFT JOIN object o ON d.uuid = o.uuid WHERE o.uuid IS NULL;', []],
             ['OPTIMIZE TABLE host_list_member', []],
             ['DELETE d FROM vm_list_member d LEFT JOIN object o ON d.uuid = o.uuid WHERE o.uuid IS NULL;', []],
             ['OPTIMIZE TABLE vm_list_member', []],
             [
                 'DELETE d FROM monitoring_rule_set d LEFT JOIN object o ON d.object_uuid = o.uuid'
-                . ' WHERE o.uuid IS NULL;',
-                []
+                . ' WHERE o.uuid IS NULL AND d.object_uuid != ?;',
+                [MonitoringRuleSet::NO_OBJECT] // Rules for all vCenters
             ],
             ['OPTIMIZE TABLE monitoring_rule_set', []],
-            ['DELETE FROM object WHERE vcenter_uuid = ? ORDER BY level DESC;', [$uuid]],
-            ['OPTIMIZE TABLE object', []],
             ['DELETE FROM vcenter WHERE id = ?;', [$this->vCenterId]],
             ['OPTIMIZE TABLE vcenter', []],
         ];
